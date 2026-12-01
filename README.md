@@ -79,7 +79,7 @@ Everything here runs on JellsTrip. These are my own code, not off-the-shelf serv
   with a button that stops apps running in the background.
 - **Live TV** from the iptv-org India playlist with an EPG, grouped into news, sports, entertainment,
   music, movies and kids, most-watched first.
-- Family members get media only (adi@tv and Jellyfin) through a separate guest account; TVs are debloated.
+- Family members get media only (adi@tv and Jellyfin) through a separate guest account; TVs are debloated and run my [cleanyourtv fork](https://github.com/DevangChaturvedi-git/cleanyourtv) launcher.
 
 ### 🔗 JellsTrip Connect — an Apple-style ecosystem without Apple → [jellstrip-apps](https://github.com/DevangChaturvedi-git/jellstrip-apps)
 - **Hub** (Python) that links my phone, Mac and TVs: presence, control, sharing, notifications.
@@ -96,7 +96,7 @@ tiling, a **⌘K palette** (apps, files, calculator, units, currency, time zones
 items, snippets, quicklinks, phone controls), a notification centre for mirrored phone notifications,
 and Wi-Fi / Bluetooth / sound panels.
 
-### 🎵 Octorr — stream any song, own nothing extra
+### 🎵 Octorr — stream any song, own nothing extra → [octorr](https://github.com/DevangChaturvedi-git/octorr)
 A customised Octo-Fiesta backend for Navidrome: songs that aren't in my library stream instantly through
 my own Invidious, so playlists can mix owned and streamed tracks in any Subsonic client.
 
@@ -157,6 +157,7 @@ The full write-up is in [docs/security.md](docs/security.md). In short:
 
 - **Infrastructure as code:** one `docker-compose.yml` for the stack; secrets in `.env`, never in Git.
 - **Builds on the server:** Android apps build in Docker and ship to my phone through the hub.
+- **Self-healing:** a watchdog runs every 2 minutes and after boot — it restarts containers that died in a power cut, recreates ones that lost their published ports, and leaves the ones I stopped on purpose alone (home has several power cuts a day).
 - **Monitoring:** Prometheus + node-exporter + Telegraf into Grafana; alerts go to my phone.
 
 ## In this repo
@@ -168,7 +169,8 @@ The full write-up is in [docs/security.md](docs/security.md). In short:
 | `infra/firewall/` | Host / CT100 / CT101 firewall scripts and the safe-apply wrapper |
 | `infra/guard/` | `jt-guard` intrusion alerting |
 | `infra/backup/` | Encrypted restic backup |
-| `infra/tools/` | Image pinning |
+| `infra/tools/` | Image pinning, plus small tools: WhatsApp media → Immich export (`wa-immich`), Matrix migration, WhatsApp status auto-cleanup, music tag fixer, Feishin auto-login |
+| `infra/resilience/` | Self-healing watchdog: Docker waits for Tailscale at boot, crashed containers restart, containers that lost their ports are recreated (rate-limited) |
 | `infra/drop/` | Drop's compose and Funnel config |
 | `docs/` | Design notes and the security write-up |
 
