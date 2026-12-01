@@ -1,0 +1,582 @@
+{
+    auto_https disable_redirects
+}
+
+(auth) {
+    forward_auth 192.168.1.90:9091 {
+        uri /api/authz/forward-auth
+        copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+    }
+}
+
+# only Devang's devices (tailnet identity or the home subnet router) and the server itself
+(owner) {
+    @notowner_site not remote_ip 192.168.1.50 192.168.1.90 192.168.1.200 172.16.0.0/12 100.126.240.6 100.94.243.46 100.90.232.11 100.88.17.70 100.84.127.61
+    respond @notowner_site "Only for Devang's devices." 403
+}
+
+auth.adi.arpa {
+    tls internal
+    reverse_proxy 192.168.1.90:9091
+}
+
+
+:8443 {
+    tls internal
+    reverse_proxy vaultwarden:80
+}
+
+:80 {
+    log {
+        output file /data/yt-access.log {
+            roll_size 5mb
+            roll_keep 1
+        }
+        format json
+    }
+    # Invidious endpoints & video stream proxying
+    handle /videoplayback* {
+        reverse_proxy invidious:3000 {
+            header_up Host {upstream_hostport}
+        }
+    }
+
+    handle /api/* {
+        reverse_proxy invidious:3000
+    }
+
+    handle /authorize_token* {
+        reverse_proxy invidious:3000
+    }
+
+    handle /ggpht/* {
+        reverse_proxy invidious:3000
+    }
+
+    handle /vi/* {
+        reverse_proxy invidious:3000
+    }
+
+    # Seek-preview thumbnails and direct streams
+    handle /sb/* {
+        reverse_proxy invidious:3000
+    }
+    handle /latest_version* {
+        reverse_proxy invidious:3000
+    }
+
+    # Invidious login page and its assets
+    handle /login* {
+        reverse_proxy invidious:3000
+    }
+    handle /css/* {
+        reverse_proxy invidious:3000
+    }
+    handle /js/* {
+        reverse_proxy invidious:3000
+    }
+    handle /fonts/* {
+        reverse_proxy invidious:3000
+    }
+
+    # Companion helper. YouTube sometimes drops a stream connection mid-way; try that piece once more before the player sees an error
+    handle /companion/videoplayback* {
+        reverse_proxy invidious-companion:8282 {
+            @bad status 5xx
+            handle_response @bad {
+                reverse_proxy invidious-companion:8282 {
+                    @bad2 status 5xx
+                    handle_response @bad2 {
+                        reverse_proxy invidious-companion:8282
+                    }
+                }
+            }
+        }
+    }
+    handle /companion/* {
+        reverse_proxy invidious-companion:8282
+    }
+
+    # Default fallback to Materialious
+    handle {
+        reverse_proxy materialious:80
+    }
+}
+
+# ---------- *.adi.arpa names ----------
+jellyfin.adi.arpa {
+    tls internal
+    encode zstd gzip
+    # adi@yt look for Jellyfin: theme and fonts served from your own server
+    handle_path /adi-theme/* {
+        root * /srv/adiyt
+        header Cache-Control "public, max-age=86400"
+        file_server
+    }
+    reverse_proxy 192.168.1.90:8096
+}
+photos.adi.arpa {
+    import owner
+    tls internal
+    reverse_proxy 192.168.1.90:8083
+}
+music.adi.arpa {
+    import owner
+    tls internal
+    reverse_proxy 192.168.1.90:4533
+}
+requests.adi.arpa {
+    tls internal
+    reverse_proxy 192.168.1.90:5055
+}
+radarr.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:7878
+}
+sonarr.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:8989
+}
+lidarr.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:8686
+}
+prowlarr.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:9696
+}
+torrent.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:8080
+}
+slskd.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:5030
+}
+git.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:3030
+}
+files.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:8094
+}
+pdf.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:8097
+}
+tv.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:34400
+}
+chat.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:8081
+}
+search.adi.arpa {
+    tls internal
+    # your own devices (they reach home through Tailscale, which arrives from 192.168.1.50) skip the login; anyone else on the Wi-Fi still sees it
+    @outsider not remote_ip 192.168.1.50 100.64.0.0/10 fd7a:115c:a1e0::/48
+    forward_auth @outsider 192.168.1.90:9091 {
+        uri /api/authz/forward-auth
+        copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+    }
+    @home path / /index.html
+    handle @home {
+        root * /srv/adiyt
+        rewrite * /s/index.html
+        header Cache-Control "no-cache"
+        file_server
+    }
+    handle /opensearch.xml {
+        root * /srv/adiyt
+        rewrite * /s/opensearch.xml
+        file_server
+    }
+    handle /manifest.webmanifest {
+        root * /srv/adiyt
+        rewrite * /s/manifest.webmanifest
+        file_server
+    }
+    handle /services.json {
+        root * /srv/adiyt
+        header Cache-Control "no-cache"
+        file_server
+    }
+    handle /fonts/* {
+        root * /srv/adiyt
+        file_server
+    }
+    handle /icon-192.png {
+        root * /srv/adiyt
+        file_server
+    }
+    # play adi@yt videos right on the search page (same streams as yt.adi.arpa)
+    @ytstream path /api/manifest/* /videoplayback* /latest_version* /companion/* /vi/*
+    handle @ytstream {
+        reverse_proxy 127.0.0.1:80 {
+            header_up Host yt.adi.arpa
+        }
+    }
+    handle /vendor/* {
+        root * /srv/adiyt
+        header Cache-Control "public, max-age=604800"
+        file_server
+    }
+    handle_path /x/* {
+        reverse_proxy 192.168.1.90:8091 {
+            flush_interval -1
+        }
+    }
+    handle_path /nd/* {
+        import /certs/nd-auth.caddy
+        reverse_proxy 192.168.1.90:5274
+    }
+    handle /api/v1/* {
+        reverse_proxy 192.168.1.90:3015 {
+            header_up Host yt.adi.arpa
+        }
+    }
+    handle {
+        reverse_proxy 192.168.1.90:8888
+    }
+}
+vault.adi.arpa {
+    import owner
+    tls internal
+    reverse_proxy 192.168.1.90:8085
+}
+yt.adi.arpa {
+    log {
+        output file /data/yt-access.log {
+            roll_size 5mb
+            roll_keep 1
+        }
+        format json
+    }
+    tls internal
+    encode zstd gzip
+    handle_path /mb/* {
+        reverse_proxy https://musicbrainz.org {
+            header_up Host musicbrainz.org
+            header_up User-Agent "adiyt/1.0 (JellsTrip home server)"
+            header_up -Cookie
+            header_up -Referer
+            header_up -Authorization
+            header_down -Set-Cookie
+        }
+    }
+    handle_path /spembed/* {
+        reverse_proxy https://open.spotify.com {
+            header_up Host open.spotify.com
+            header_up User-Agent "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+            header_up -Cookie
+            header_up -Referer
+            header_up -Authorization
+            header_down -Set-Cookie
+        }
+    }
+    handle_path /applemusic/* {
+        reverse_proxy https://music.apple.com {
+            header_up Host music.apple.com
+            header_up User-Agent "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+            header_up -Cookie
+            header_up -Referer
+            header_up -Authorization
+            header_down -Set-Cookie
+        }
+    }
+    handle_path /ryd/* {
+        reverse_proxy https://returnyoutubedislikeapi.com {
+            header_up Host returnyoutubedislikeapi.com
+            header_up -Cookie
+            header_up -Referer
+            header_up -Authorization
+        }
+    }
+    handle_path /drop/* {
+        @notmine not remote_ip 192.168.1.50 192.168.1.90 192.168.1.200 172.16.0.0/12 100.126.240.6 100.94.243.46 100.90.232.11 100.88.17.70 100.84.127.61 127.0.0.1
+        respond @notmine "Only for Devang's devices." 403
+        request_body {
+            max_size 4GB
+        }
+        reverse_proxy jt-drop:8096 {
+            flush_interval -1
+        }
+    }
+    handle_path /hub/* {
+        @notmine not remote_ip 192.168.1.50 192.168.1.90 192.168.1.200 172.16.0.0/12 100.126.240.6 100.94.243.46 100.90.232.11 100.88.17.70 100.84.127.61 127.0.0.1
+        respond @notmine "Only for Devang's devices." 403
+        request_body {
+            max_size 2GB
+        }
+        reverse_proxy jellstrip-hub:8098 {
+            flush_interval -1
+        }
+    }
+    handle_path /store/* {
+        request_body {
+            max_size 8MB
+        }
+        reverse_proxy adiyt-store:8099
+    }
+    handle_path /nd/* {
+        header /rest/getCoverArt* {
+            Cache-Control "public, max-age=604800"
+            defer
+        }
+        import /certs/nd-auth-guest.caddy
+        import /certs/nd-auth.caddy
+        # music search answers within 1.5s (see adi-search nd_s3)
+        @nds3 path /rest/search3 /rest/search3.view
+        handle @nds3 {
+            rewrite * /ndq{path}
+            reverse_proxy 192.168.1.90:8091
+        }
+        handle {
+            reverse_proxy 192.168.1.90:5274
+        }
+    }
+    handle_path /netease/* {
+        reverse_proxy https://music.163.com {
+            header_up Host music.163.com
+            header_up Referer https://music.163.com/
+            header_up -Cookie
+            header_up -Authorization
+        }
+    }
+    handle_path /lyricsovh/* {
+        reverse_proxy https://api.lyrics.ovh {
+            header_up Host api.lyrics.ovh
+            header_up -Referer
+            header_up -Cookie
+            header_up -Authorization
+        }
+    }
+    handle_path /lrclib/* {
+        reverse_proxy https://lrclib.net {
+            header_up Host lrclib.net
+            header_up -Referer
+            header_up -Cookie
+            header_up -Authorization
+        }
+    }
+    redir /adi /adi/
+    @adinocache path /adi/ /adi/*/ /adi/*.html /adi/sw.js
+    header @adinocache Cache-Control "no-cache"  # adi-nocache: pages always revalidate, so app updates land at once
+    handle_path /adi/* {
+        root * /srv/adiyt
+        try_files {path} {path}index.html /index.html
+        file_server
+    }
+    # recommendation cache (similar songs, video details) kept on the server
+    handle /rec/* {
+        reverse_proxy 192.168.1.90:8091
+    }
+    # public video data (channels, search, playlists...) answered from the server cache
+    @ivc {
+        method GET
+        path_regexp ivc ^/api/v1/(channels|playlists|search|comments|trending|popular|videos|mixes|hashtag)(/|$)
+    }
+    handle @ivc {
+        rewrite * /ivc{path}
+        reverse_proxy 192.168.1.90:8091
+    }
+    # thumbnails: cached on the server, small WebP, never fetched by your device from Google
+    @ytthumb path_regexp ytt ^/vi/[A-Za-z0-9_-]{11}/[a-z0-9]+\.(jpg|webp)$
+    handle @ytthumb {
+        rewrite * /yti{path}
+        reverse_proxy 192.168.1.90:8091
+    }
+    @thumbs {
+        path /vi/*
+        not header Referer https://yt.adi.arpa*
+        not path_regexp ^/vi/[A-Za-z0-9_-]{11}/[a-z0-9]+\.(jpg|webp)$
+    }
+    redir @thumbs https://i.ytimg.com{uri} 302
+    @ggpht {
+        path_regexp gg ^/ggpht/(.*)$
+        not header Referer https://yt.adi.arpa*
+    }
+    redir @ggpht https://yt3.ggpht.com/{re.gg.1} 302
+    reverse_proxy 127.0.0.1:80 {
+        header_up Host 127.0.0.1:80
+    }
+}
+portainer.adi.arpa {
+    import owner
+    tls internal
+    reverse_proxy https://192.168.1.90:9443 {
+        transport http {
+            tls_insecure_skip_verify
+        }
+    }
+}
+omniroute.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:20128
+}
+peanut.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:9120
+}
+octorr.adi.arpa {
+    import owner
+    tls internal
+    reverse_proxy 192.168.1.90:5274
+}
+matrix.adi.arpa {
+    import owner
+    tls internal
+    handle /.well-known/matrix/client {
+        header Content-Type application/json
+        header Access-Control-Allow-Origin *
+        respond `{"m.homeserver":{"base_url":"https://matrix.adi.arpa"}}`
+    }
+    reverse_proxy 192.168.1.90:8008
+}
+wg.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:51821
+}
+adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:3001
+}
+adguard.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.50:8080
+}
+pve.adi.arpa {
+    import owner
+    tls internal
+    reverse_proxy https://192.168.1.200:8006 {
+        transport http {
+            tls_insecure_skip_verify
+        }
+    }
+}
+http://*.adi.arpa, http://adi.arpa {
+    redir https://{host}{uri} permanent
+}
+grafana.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:3002
+}
+prometheus.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:9090
+}
+
+docker.tail0e8245.ts.net {
+    tls /certs/docker.tail0e8245.ts.net.crt /certs/docker.tail0e8245.ts.net.key
+    handle /dns-query {
+        reverse_proxy 192.168.1.90:8053
+    }
+    handle_path /sync/* {
+        reverse_proxy 192.168.1.90:5000 {
+            header_up X-Forwarded-Proto https
+        }
+    }
+    handle {
+        reverse_proxy 192.168.1.90:8008
+    }
+}
+
+# adi@tv on TVs whose DNS can't see yt.adi.arpa: plain http on the LAN IP, handed to the real site
+http://192.168.1.90 {
+    @hubx {
+        path /hub/*
+        not remote_ip 192.168.1.90 172.16.0.0/12
+    }
+    respond @hubx 403
+    # the native adi@tv app (any TV in the house, no Tailscale) carries a key: it is the Hall TV's guest account
+    vars tvip {remote_host}
+    @aditvkey header X-Adi-Tv 4JK4zk60vzhFrbAsbooZaU
+    vars @aditvkey tvip 192.168.1.63
+    reverse_proxy https://127.0.0.1:443 {
+        header_up Host yt.adi.arpa
+        header_up Referer https://yt.adi.arpa/
+        header_up X-Tv-Ip {vars.tvip}
+        header_down Location ^https://yt\.adi\.arpa http://192.168.1.90
+        flush_interval -1
+        transport http {
+            tls_server_name yt.adi.arpa
+            tls_insecure_skip_verify
+        }
+    }
+}
+
+# adi@yt for people reaching the server over Tailscale (shared node): the same site as yt.adi.arpa, nothing else
+http://100.90.206.118 {
+    import /certs/owner-ips.caddy
+    reverse_proxy https://127.0.0.1:443 {
+        header_up Host yt.adi.arpa
+        header_up Referer https://yt.adi.arpa/
+        header_up X-Tv-Ip {remote_host}
+        header_down Location ^https://yt\.adi\.arpa http://100.90.206.118
+        flush_interval -1
+        transport http {
+            tls_server_name yt.adi.arpa
+            tls_insecure_skip_verify
+        }
+    }
+}
+
+mail.adi.arpa {
+    import owner
+    tls internal
+    # webmail
+    reverse_proxy 192.168.1.90:8381
+}
+mailadmin.adi.arpa {
+    import owner
+    tls internal
+    import auth
+    reverse_proxy 192.168.1.90:8380
+}
+
+# contacts + calendar (CardDAV / CalDAV), only for Devang's devices
+dav.adi.arpa {
+    tls internal
+    import owner
+    redir /.well-known/carddav / 301
+    redir /.well-known/caldav / 301
+    reverse_proxy radicale:5232
+}

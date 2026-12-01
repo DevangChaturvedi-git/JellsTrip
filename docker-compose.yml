@@ -6,7 +6,7 @@ services:
       - ${UPLOAD_LOCATION}:/usr/src/app/upload
       - /etc/localtime:/etc/localtime:ro
     env_file:
-      - .env
+      - immich.env
     ports:
       - '${IMMICH_APP_PORT:-2283}:2283'
     depends_on:
@@ -24,7 +24,7 @@ services:
     volumes:
       - model-cache:/cache
     env_file:
-      - .env
+      - immich.env
     restart: always
     healthcheck:
       disable: false
@@ -44,7 +44,7 @@ services:
     container_name: immich_postgres
     image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
     environment:
-      POSTGRES_PASSWORD: CHANGEME
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_USER: ${DB_USERNAME}
       POSTGRES_DB: ${DB_DATABASE_NAME}
       POSTGRES_INITDB_ARGS: '--data-checksums'
@@ -58,7 +58,7 @@ services:
       - homestack-net
 
   jellyfin:
-    image: jellyfin/jellyfin:latest
+    image: jellyfin/jellyfin:latest@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771   # pinned 2026-12-01
     container_name: jellyfin
     restart: unless-stopped
     ports:
@@ -68,8 +68,15 @@ services:
       - /mnt/data/movies:/movies
       - /mnt/data/shows:/shows
 
+  mediaflow-proxy:
+    build: ./mediaflow-proxy
+    container_name: mediaflow-proxy
+    restart: unless-stopped
+    ports:
+      - "8889:8888"
+
   navidrome:
-    image: deluan/navidrome:latest
+    image: deluan/navidrome:latest@sha256:38dc2727bfcfd5ede290f8ada114fc90368146f265ae4701ddddbcbe2a44ee52   # pinned 2026-12-01
     container_name: navidrome
     restart: unless-stopped
     ports:
@@ -95,7 +102,7 @@ services:
       - homestack-net
 
   lidarr:
-    image: linuxserver/lidarr:latest
+    image: linuxserver/lidarr:latest@sha256:9fddcf5c613361edfce390d4e6b7c364282e71e90a40ce7793077fed788f6e63   # pinned 2026-12-01
     container_name: lidarr
     restart: unless-stopped
     environment:
@@ -109,7 +116,7 @@ services:
       - "8686:8686"
 
   prowlarr:
-    image: linuxserver/prowlarr:latest
+    image: linuxserver/prowlarr:latest@sha256:04be30163fbaf48d6aeee7b5893c9f6614ffbad6d853971df0d6dcdf01c7f104   # pinned 2026-12-01
     container_name: prowlarr
     restart: unless-stopped
     dns:
@@ -125,7 +132,7 @@ services:
       - "9696:9696"
 
   samba:
-    image: dperson/samba:latest
+    image: dperson/samba:latest@sha256:66088b78a19810dd1457a8f39340e95e663c728083efa5fe7dc0d40b2478e869   # pinned 2026-12-01
     container_name: samba
     restart: unless-stopped
     network_mode: host
@@ -138,7 +145,7 @@ services:
       - /mnt/data:/data
 
   tailscale-audio:
-    image: tailscale/tailscale:latest
+    image: tailscale/tailscale:latest@sha256:ed6480b33c6eb67c9cbd203ed42b9fb57e361986725b6856def71b7a3d9e276c   # pinned 2026-12-01
     container_name: tailscale-audio
     restart: unless-stopped
     dns:
@@ -147,14 +154,14 @@ services:
     volumes:
       - tailscale-audio-state:/var/lib/tailscale
     environment:
-      - TS_AUTHKEY=CHANGEME
+      - TS_AUTHKEY=${TS_AUTHKEY_AUDIO}
       - TS_STATE_DIR=/var/lib/tailscale
       - TS_USERSPACE=true
       - TS_HOSTNAME=tailscale-audio
       - TS_EXTRA_ARGS=--reset --accept-dns=false
 
   unbound-dns:
-    image: klutchell/unbound:latest
+    image: klutchell/unbound:latest@sha256:50cbeb32b5838a829a7226b19cb151f9535bd7f9f3190f950780f452fe807478   # pinned 2026-12-01
     container_name: unbound-dns
     restart: unless-stopped
     ports:
@@ -168,7 +175,7 @@ services:
       - NET_ADMIN
 
   beets:
-    image: lscr.io/linuxserver/beets:latest
+    image: lscr.io/linuxserver/beets:latest@sha256:23568ef37bbb02c3806a5268616bf43817bad9c035c729d95e499fb65c32bf33   # pinned 2026-12-01
     container_name: beets
     restart: unless-stopped
     environment:
@@ -182,7 +189,7 @@ services:
       - /mnt/data/music:/music
 
   radarr:
-    image: linuxserver/radarr:latest
+    image: linuxserver/radarr:latest@sha256:084b3b2ab1d0ef930660727259546a241f2bdf67c9ed085d54bf1486a6887c9b   # pinned 2026-12-01
     container_name: radarr
     environment:
       - PUID=1000
@@ -197,7 +204,7 @@ services:
     restart: unless-stopped
 
   sonarr:
-    image: linuxserver/sonarr:latest
+    image: linuxserver/sonarr:latest@sha256:386c962ee6e260e3a5656b25df2ed056bcc9b6410e197d075f9547fd14c23bca   # pinned 2026-12-01
     container_name: sonarr
     environment:
       - PUID=1000
@@ -212,7 +219,7 @@ services:
     restart: unless-stopped
 
   flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr:latest
+    image: ghcr.io/flaresolverr/flaresolverr:latest@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767   # pinned 2026-12-01
     container_name: flaresolverr
     environment:
       - LOG_LEVEL=info
@@ -222,22 +229,17 @@ services:
     restart: unless-stopped
 
   searxng:
-    image: searxng/searxng:latest
+    image: searxng/searxng:latest@sha256:2d8d40c0d69d8b458d394701d284ccb052b25a19c18c930d8920296953caafe2   # pinned 2026-12-01
     container_name: searxng
     volumes:
       - /opt/homestack/search/searxng:/etc/searxng
     ports:
       - "8888:8080" # SearXNG interface available at port 8888
-    environment:
-      - LLM_PROVIDER=gemini # or groq / openrouter
-      - LLM_KEY=CHANGEME
-      - LLM_MODEL=gemini-2.5-flash
-      - LLM_MAX_TOKENS=500
     restart: unless-stopped
 
   qbittorrent:
     container_name: qbittorrent-nox
-    image: qbittorrentofficial/qbittorrent-nox:latest
+    image: qbittorrentofficial/qbittorrent-nox:latest@sha256:43b2d352cf76330a7ca34c7320b9b74227d6f31e662e0e123d0457206b09a7ea   # pinned 2026-12-01
     ports:
       - "8080:8080" # WebUI port
       - "6881:6881/tcp"
@@ -254,29 +256,37 @@ services:
     restart: unless-stopped
 
   jellyseerr:
-    image: ghcr.io/seerr-team/seerr:latest
+    image: ghcr.io/seerr-team/seerr:latest@sha256:d8fab675b55ad293ded98fd71efcfd46054cbad9746534ae1cc4794a88c0b3be   # pinned 2026-12-01
     container_name: jellyseerr
     user: "0:0"
     environment:
       - LOG_LEVEL=debug
       - TZ=Asia/Kolkata # Use your local timezone
+      - NODE_OPTIONS=--dns-result-order=ipv6first --no-network-family-autoselection
     ports:
       - 5055:5055
     volumes:
       - /opt/homestack/jellyseerr/config:/app/config
     restart: unless-stopped
+    networks:
+      - default
+      - yt6
 
   invidious:
-    image: quay.io/invidious/invidious:latest
+    image: quay.io/invidious/invidious:latest@sha256:3ddcd912e86339b333d19fcca8bc46e59c0ce0e4e367130f11c1dede69463485   # pinned 2026-12-01
     container_name: invidious
     restart: unless-stopped
     ports:
       - "3015:3000"
     environment:
       INVIDIOUS_CONFIG: |
+        channel_threads: 3
+        feed_threads: 2
+        channel_refresh_interval: 15m
+        force_resolve: ipv6
         db:
           user: kemal
-          password: CHANGEME
+          password: ${INV_DB_PASS}
           host: invidious-db
           port: 5432
           dbname: invidious
@@ -284,17 +294,21 @@ services:
         popular_enabled: true
         registration_enabled: true
         captcha_enabled: false
-        hmac_key: "AnotherRandomKeyForInvidious1"
-        invidious_companion_key: "HomestackKey1234"
+        hmac_key: "${INV_HMAC_KEY}"
+        invidious_companion_key: "${COMPANION_KEY}"
         invidious_companion:
-          - private_url: http://invidious-companion:8282/companion
-        external_port: 8090
-        https_only: false
+          - private_url: CHANGEME
+            public_url: "https://yt.adi.arpa/companion"
+        external_port: 443
+        https_only: true
+        domain: yt.adi.arpa
         cors_allowed_origins:
           - http://192.168.1.90:8090
+          - https://yt.adi.arpa
           - http://100.90.206.118:8090
         http_allowed_origins:
           - http://192.168.1.90:8090
+          - https://yt.adi.arpa
           - http://100.90.206.118:8090
     depends_on:
       invidious-db:
@@ -303,14 +317,16 @@ services:
         condition: service_started
     networks:
       - homestack-net
+      - yt6
 
   materialious:
-    image: wardpearce/materialious:1.17.2
+    image: wardpearce/materialious:latest@sha256:350b648b59cb34b92783fb6ad90d32f5b1146214bc798f4ec85bc9f794193664   # pinned 2026-12-01
     container_name: materialious
     restart: unless-stopped
     environment:
-      VITE_DEFAULT_INVIDIOUS_INSTANCE: "http://192.168.1.90:8090"
-      VITE_DEFAULT_COMPANION_INSTANCE: "http://192.168.1.90:8090/companion"
+      VITE_DEFAULT_INVIDIOUS_INSTANCE: "https://yt.adi.arpa"
+      VITE_DEFAULT_COMPANION_INSTANCE: "https://yt.adi.arpa/companion"
+      VITE_DEFAULT_SETTINGS: '{"sponsorBlock":true,"sponsorBlockDisplayToast":true,"returnYtDislikes":true,"watchHistoryEnabled":true,"savePlaybackPosition":true,"autoPlay":true,"autoplayNextByDefault":true,"miniplayerEnabled":true,"displayThumbnailAvatars":true,"searchSuggestions":true,"proxyVideos":false}'
     depends_on:
       - invidious
     networks:
@@ -323,7 +339,7 @@ services:
     environment:
       POSTGRES_DB: invidious
       POSTGRES_USER: kemal
-      POSTGRES_PASSWORD: CHANGEME
+      POSTGRES_PASSWORD: ${INV_DB_PASS}
     volumes:
       - /opt/homestack/invidious/db:/var/lib/postgresql/data
     healthcheck:
@@ -335,27 +351,39 @@ services:
       - homestack-net
 
   invidious-companion:
-    image: quay.io/invidious/invidious-companion:latest
+    image: invidious-companion:pr360@sha256:a9dd5c3a3a5e0dcbdac0c383c2ae3ed1b947d41fb67243eb17ba5fae89badb3d   # pinned 2026-12-01
+    shm_size: 1g
+    dns:
+      - 172.20.250.53
     container_name: invidious-companion
     restart: unless-stopped
     environment:
-      - SERVER_SECRET_KEY=CHANGEME
+      - SERVER_SECRET_KEY=${COMPANION_KEY}
     networks:
       - homestack-net
+      - yt6
 
   proxy:
-    image: caddy:latest
+    image: caddy:latest@sha256:36c24ad91a7ff7bc4c87fe22bfa8df3c4b18da0773d73fc12ee2c52b98c0bb7e   # pinned 2026-12-01
     restart: unless-stopped
     ports:
       - "8090:80"
       - "8443:443"
+      - "192.168.1.90:80:80"
+      - "192.168.1.90:443:443"
+      - "100.90.206.118:80:80"
+      - "100.90.206.118:443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./adiyt:/srv/adiyt:ro
+      - /opt/homestack/caddy/data:/data
+      - /opt/homestack/caddy/config:/config
+      - /opt/homestack/tscerts:/certs:ro
     networks:
       - homestack-net
 
   slskd:
-    image: slskd/slskd:latest
+    image: slskd/slskd:latest@sha256:d0963a3e5b16facd295bf4f2156dad0182f246b1b21a032cae12f5494c694843   # pinned 2026-12-01
     container_name: slskd
     restart: unless-stopped
     ports:
@@ -367,28 +395,17 @@ services:
       - TZ=Asia/Kolkata
       - SLSKD_REMOTE_CONFIGURATION=true
       - SLSKD_SLSK_USERNAME=dualrypt
-      - SLSKD_SLSK_PASSWORD=CHANGEME
+      - SLSKD_SLSK_PASSWORD=${SLSKD_SLSK_PASSWORD}
       - SLSKD_USERNAME=${SLSKD_USERNAME}
-      - SLSKD_PASSWORD=CHANGEME
+      - SLSKD_PASSWORD=${SLSKD_PASSWORD}
     volumes:
       - /mnt/data/config/slskd:/app
       - /mnt/data/music:/app/downloads
     networks:
       - homestack-net
 
-  dab-downloader:
-    image: prathxm/dab-downloader:latest
-    container_name: dab-downloader
-    environment:
-      - PUID=1000
-      - PGID=1000
-    volumes:
-      - /mnt/storage/music:/music
-      - /opt/homestack/dab/config:/config
-    restart: unless-stopped
-
   vaultwarden:
-    image: vaultwarden/server:latest
+    image: vaultwarden/server:latest@sha256:efb3cde962015fcc036b2ea625242248611943b27212ebf4392841fb30fad055   # pinned 2026-12-01
     container_name: vaultwarden
     restart: unless-stopped
     ports:
@@ -402,86 +419,69 @@ services:
     networks:
       - homestack-net
 
-  morphic:
-    image: ghcr.io/miurla/morphic:latest
-    container_name: morphic
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    environment:
-      - DATABASE_URL=postgresql://morphic:morphic@morphic-db:5432/morphic?sslmode=disable
-      - DATABASE_SSL_DISABLED=true
-      - SEARCH_API=searxng
-      - ANONYMOUS_USER_ID=anonymous-user
-      - SEARXNG_API_URL=http://searxng:8080
-      - USE_LOCAL_REDIS=true
-      - LOCAL_REDIS_URL=redis://morphic-redis:6379
-      - GROQ_API_KEY=CHANGEME
-      - GOOGLE_GENERATIVE_AI_API_KEY=CHANGEME
-      - ENABLE_AUTH=false
-      - ANONYMOUS_USER_ID=anonymous-user
-      - LANGFUSE_TRACING_ENABLED=false
-    depends_on:
-      - searxng
-      - morphic-redis
-      - morphic-db
-
-  morphic-redis:
-    image: redis:alpine
-    container_name: morphic-redis
-    restart: unless-stopped
-    command: redis-server --appendonly yes
-    volumes:
-      - /opt/homestack/morphic/redis-data:/data
-
-  morphic-db:
-    image: postgres:16-alpine
-    container_name: morphic-db
-    restart: unless-stopped
-    environment:
-      - POSTGRES_USER=morphic
-      - POSTGRES_PASSWORD=CHANGEME
-      - POSTGRES_DB=morphic
-    volumes:
-      - /opt/homestack/morphic/db-data:/var/lib/postgresql/data
-
-  vectordb:
-    image: pgvector/pgvector:pg16
-    container_name: vectordb
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: librechat
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: CHANGEME
-    volumes:
-      - ./pgdata:/var/lib/postgresql/data
-
   firefox-sync:
     container_name: firefox-sync
-    image: mozilla/syncserver:latest
+    image: mozilla/syncserver:latest@sha256:016162bf39d8486d5710b4ae5bcaaebd8bd60b55db6cf468b8f720b526bd68b7   # pinned 2026-12-01
     restart: unless-stopped
     ports:
       - "5000:5000"
     environment:
-      - SYNCSERVER_PUBLIC_URL=http://192.168.1.90:5000
-      - SYNCSERVER_SECRET=CHANGEME
-      - SYNCSERVER_SQLURI=postgres://${DB_USERNAME}:${DB_PASSWORD}@database:5432/syncserver
+      - SYNCSERVER_PUBLIC_URL=https://docker.tail0e8245.ts.net/sync
+      - SYNCSERVER_SECRET=${SYNC_SECRET:-secret_64_character_hex_string_goes_here}
+      - SYNCSERVER_SQLURI=sqlite:////data/syncserver.db
       - SYNCSERVER_BATCH_UPLOAD_ENABLED=true
       - SYNCSERVER_FORCE_WSGI_ENVIRON=true
-      - SYNC_MASTER_SECRET=CHANGEME
+      - SYNC_MASTER_SECRET=${SYNC_SECRET:-secret_64_character_hex_string_goes_here}
     depends_on:
       database:
         condition: service_healthy
     networks:
       - homestack-net
-
+    volumes:
+      - /opt/homestack/firefox-sync:/data
+  search-tor:
+    image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc   # pinned 2026-12-01
+    container_name: search-tor
+    restart: unless-stopped
+    command: sh -c "apk add --no-cache tor >/dev/null && exec tor --SocksPort 0.0.0.0:9050 --SocksPolicy 'accept 172.16.0.0/12' --SocksPolicy 'reject *' --MaxCircuitDirtiness 120 --Log 'notice stdout'"
+    mem_limit: 128m
+  adi-search:
+    image: python:3.11-slim@sha256:673719e071ecf27434fd2635bbd8d00f49f4fdd81f243143438a42ced8bedf60   # pinned 2026-12-01
+    container_name: adi-search
+    restart: unless-stopped
+    command: python -u /app/ai.py
+    environment:
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - SEARX=http://192.168.1.90:8888
+      - JELLYFIN_API_KEY=${JELLYFIN_API_KEY}
+      - JELLYSEERR_KEY=${JELLYSEERR_KEY}
+      - JELLYFIN_USER_ID=${JELLYFIN_USER_ID}
+      - IMMICH_API_KEY=${IMMICH_API_KEY:-}
+    volumes:
+      - /opt/homestack/search/ai:/app:ro
+      - /opt/homestack/search/aidata:/data
+    ports:
+      - "8091:8091"
+  doh:
+    image: satishweb/doh-server:latest@sha256:b72debf98fdb32f582b4548923d97f4fec7359b1dd2a0e0164f7d221a4c11315   # pinned 2026-12-01
+    container_name: doh
+    restart: unless-stopped
+    environment:
+      - UPSTREAM_DNS_SERVER=udp:192.168.1.50:53
+      - DOH_HTTP_PREFIX=/dns-query
+      - DOH_SERVER_LISTEN=:8053
+      - DOH_SERVER_TIMEOUT=10
+      - DOH_SERVER_TRIES=3
+      - DOH_SERVER_VERBOSE=false
+    ports:
+      - "8053:8053"
   matrix-postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab   # pinned 2026-12-01
     container_name: matrix-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: synapse
-      POSTGRES_PASSWORD: "${MATRIX_DB_PASSWORD}"
+      POSTGRES_PASSWORD: "${MATRIX_DB_PASS}"
       POSTGRES_DB: synapse
       POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
     volumes:
@@ -495,21 +495,25 @@ services:
       retries: 5
 
   matrix-synapse:
-    image: matrixdotorg/synapse:latest
+    image: matrixdotorg/synapse:latest@sha256:3c2900775df229b91ae0f21f2c98070e0da48d4e135a9c5b567b029be57fdb56   # pinned 2026-12-01
     container_name: matrix-synapse
+    dns:
+      - 192.168.1.50
+      - 8.8.8.8
     restart: unless-stopped
     depends_on:
       matrix-postgres:
         condition: service_healthy
     volumes:
       - /opt/homestack/matrix/synapse-data:/data
+      - /mnt/data/matrix-media:/data/media_store
     ports:
       - "8008:8008"
     networks:
       - homestack-net
 
   mautrix-whatsapp:
-    image: dock.mau.dev/mautrix/whatsapp:latest
+    image: dock.mau.dev/mautrix/whatsapp:latest@sha256:0d65c33a030b3f47659e3f01d671889a00366b81c73bb63e9b259816961444d0   # pinned 2026-12-01
     container_name: mautrix-whatsapp
     restart: unless-stopped
     volumes:
@@ -523,10 +527,11 @@ services:
         condition: service_healthy
 
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: diegosouzapw/omniroute:latest-web
     container_name: omniroute
     restart: unless-stopped
     stop_grace_period: 40s
+    shm_size: '1gb'
     environment:
       PORT: 20128
       HOSTNAME: 0.0.0.0
@@ -542,11 +547,11 @@ services:
       - default
 
   github-mcp:
-    image: ghcr.io/github/github-mcp-server:latest
+    image: ghcr.io/github/github-mcp-server:latest@sha256:250bc6ce70788207608ef74cef4397230ff2e8481218da74d6093e4bd9101132   # pinned 2026-12-01
     container_name: github-mcp
     restart: unless-stopped
     environment:
-      GITHUB_PERSONAL_ACCESS_TOKEN: CHANGEME
+      GITHUB_PERSONAL_ACCESS_TOKEN: ${GITHUB_MCP_TOKEN}
       GITHUB_READ_ONLY: "1"
       GITHUB_TOOLSETS: "context,repos,issues,pull_requests,users"
     command: ["http"]
@@ -556,7 +561,7 @@ services:
       - default
 
   docker-socket-proxy:
-    image: tecnativa/docker-socket-proxy:latest
+    image: tecnativa/docker-socket-proxy:latest@sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459   # pinned 2026-12-01
     container_name: docker-socket-proxy
     restart: unless-stopped
     environment:
@@ -571,10 +576,11 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
+      - homestack-net
       - default
 
   homelab-mcp:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159   # pinned 2026-12-01
     container_name: homelab-mcp
     restart: unless-stopped
     working_dir: /app
@@ -588,7 +594,6 @@ services:
       - /opt/homestack/homelab-mcp:/app:ro
       - /opt/homestack/docker-compose.yml:/config/docker-compose.yml:ro
       - /opt/homestack/Caddyfile:/config/Caddyfile:ro
-      - /opt/homestack/librechat/librechat.yaml:/config/librechat.yaml:ro
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
     depends_on:
@@ -599,7 +604,7 @@ services:
       - default
 
   workspace-mcp:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159   # pinned 2026-12-01
     container_name: workspace-mcp
     restart: unless-stopped
     working_dir: /app
@@ -616,7 +621,7 @@ services:
       - default
 
   memory-mcp:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159   # pinned 2026-12-01
     container_name: memory-mcp
     restart: unless-stopped
     working_dir: /app
@@ -633,7 +638,7 @@ services:
       - default
 
   jellyfin-mcp:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159   # pinned 2026-12-01
     container_name: jellyfin-mcp
     restart: unless-stopped
     working_dir: /app
@@ -643,7 +648,7 @@ services:
       - pip install --no-cache-dir -r requirements.txt && python server.py
     environment:
       JELLYFIN_URL: http://jellyfin:8096
-      JELLYFIN_API_KEY: CHANGEME
+      JELLYFIN_API_KEY: ${JELLYFIN_API_KEY}
       JELLYFIN_USER_ID: ${JELLYFIN_USER_ID}
     volumes:
       - /opt/homestack/jellyfin-mcp:/app:ro
@@ -652,7 +657,7 @@ services:
     networks:
       - default
   searxng-mcp:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159   # pinned 2026-12-01
     container_name: searxng-mcp
     restart: unless-stopped
     working_dir: /app
@@ -669,7 +674,7 @@ services:
     networks:
       - default
   navidrome-mcp:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159   # pinned 2026-12-01
     container_name: navidrome-mcp
     restart: unless-stopped
     working_dir: /app
@@ -680,7 +685,7 @@ services:
     environment:
       NAVIDROME_URL: http://navidrome:4533
       NAVIDROME_USERNAME: ${NAVIDROME_USERNAME}
-      NAVIDROME_PASSWORD: CHANGEME
+      NAVIDROME_PASSWORD: ${NAVIDROME_PASSWORD}
     volumes:
       - /opt/homestack/navidrome-mcp:/app:ro
     ports:
@@ -689,7 +694,7 @@ services:
       - homestack-net
       - default
   arr-mcp:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159   # pinned 2026-12-01
     container_name: arr-mcp
     restart: unless-stopped
     working_dir: /app
@@ -699,13 +704,13 @@ services:
       - pip install --no-cache-dir -r requirements.txt && python server.py
     environment:
       RADARR_URL: http://radarr:7878
-      RADARR_API_KEY: CHANGEME
+      RADARR_API_KEY: ${RADARR_API_KEY}
       SONARR_URL: http://sonarr:8989
-      SONARR_API_KEY: CHANGEME
+      SONARR_API_KEY: ${SONARR_API_KEY}
       LIDARR_URL: http://lidarr:8686
-      LIDARR_API_KEY: CHANGEME
+      LIDARR_API_KEY: ${LIDARR_API_KEY}
       PROWLARR_URL: http://prowlarr:9696
-      PROWLARR_API_KEY: CHANGEME
+      PROWLARR_API_KEY: ${PROWLARR_API_KEY}
     volumes:
       - /opt/homestack/arr-mcp:/app:ro
     ports:
@@ -714,7 +719,7 @@ services:
       - default
 
   jellyseerr-mcp:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159   # pinned 2026-12-01
     container_name: jellyseerr-mcp
     restart: unless-stopped
     working_dir: /app
@@ -724,7 +729,7 @@ services:
       - pip install --no-cache-dir -r requirements.txt && python server.py
     environment:
       JELLYSEERR_URL: http://jellyseerr:5055
-      JELLYSEERR_API_KEY: CHANGEME
+      JELLYSEERR_API_KEY: ${JELLYSEERR_API_KEY}
     volumes:
       - /opt/homestack/jellyseerr-mcp:/app:ro
     ports:
@@ -733,7 +738,7 @@ services:
       - default
 
   slskd-mcp:
-    image: python:3.12-slim
+    image: python:3.12-slim@sha256:aa943ce411423c7582288f18707ff66eddcbaeb510502d747a72aeb34f30d159   # pinned 2026-12-01
     container_name: slskd-mcp
     restart: unless-stopped
     working_dir: /app
@@ -744,7 +749,7 @@ services:
     environment:
       SLSKD_URL: http://slskd:5030
       SLSKD_USERNAME: ${SLSKD_USERNAME}
-      SLSKD_PASSWORD: CHANGEME
+      SLSKD_PASSWORD: ${SLSKD_PASSWORD}
     volumes:
       - /opt/homestack/slskd-mcp:/app:ro
     ports:
@@ -758,7 +763,7 @@ services:
     restart: unless-stopped
     environment:
       OPENAI_API_BASE_URL: http://peanut:9120/v1
-      OPENAI_API_KEY: CHANGEME
+      OPENAI_API_KEY: ${PEANUT_API_KEY}
       ENABLE_OLLAMA_API: "false"
       WEBUI_AUTH: "true"
     volumes:
@@ -780,7 +785,7 @@ services:
       Subsonic__Url: http://navidrome:4533
       Soulseek__BaseUrl: http://slskd:5030
       Soulseek__Username: ${SLSKD_USERNAME}
-      Soulseek__Password: CHANGEME
+      Soulseek__Password: ${SLSKD_PASSWORD}
       Library__DownloadPath: /music
       YouTube__ShimUrl: http://yt-dlp-shim:8080
       DOWNLOAD_SOURCE: Soulseek
@@ -802,15 +807,18 @@ services:
     build:
       context: ./octo/yt-dlp-shim
     container_name: yt-dlp-shim
+    dns:
+      - 172.20.250.53
     restart: unless-stopped
     volumes:
       - /mnt/data/music:/music
     networks:
       - homestack-net
+      - yt6
 
   # ---------- Google-replacement: files, PDF, git, IPTV ----------
   filebrowser:
-    image: gtstef/filebrowser:stable
+    image: gtstef/filebrowser:stable@sha256:de2b4c4d18485ea202ab2cdada5bd25d8f0b8ed071712c8216a67194c31285ae   # pinned 2026-12-01
     container_name: filebrowser
     restart: unless-stopped
     ports:
@@ -845,7 +853,7 @@ services:
       - homestack-net
 
   forgejo:
-    image: codeberg.org/forgejo/forgejo:15   # LTS — bump major when a new LTS ships
+    image: codeberg.org/forgejo/forgejo:15@sha256:5d050e6d623e540923ff54b1c0c7acf41c3f9174a6c7ad515cc0c63d703fcd22   # pinned 2026-12-01
     container_name: forgejo
     restart: unless-stopped
     ports:
@@ -863,7 +871,7 @@ services:
       - homestack-net
 
   threadfin:
-    image: fyb3roptik/threadfin:latest
+    image: fyb3roptik/threadfin:latest@sha256:863fb0c2945617b4aa48b79eaa655954df72d68fbee6e49a1465934ceb3f057e   # pinned 2026-12-01
     container_name: threadfin
     restart: unless-stopped
     ports:
@@ -876,8 +884,130 @@ services:
     networks:
       - homestack-net
 
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest@sha256:19c5c09184458a41b7b5915e71463a39f36cd33540f41bdbed008791b8182d5f   # pinned 2026-12-01
+    container_name: homepage
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - HOMEPAGE_ALLOWED_HOSTS=adi.arpa,192.168.1.90:3001,100.90.206.118:3001
+    volumes:
+      - /opt/homestack/homepage:/app/config
+      - /opt/homestack/homepage/images:/app/public/images
+    networks:
+      - homestack-net
+
+  authelia:
+    image: authelia/authelia:latest@sha256:bd97cff4fcbf715b5ff1f9ae286afbe6033afce385302520b0368122d43a6f54   # pinned 2026-12-01
+    container_name: authelia
+    restart: unless-stopped
+    ports:
+      - "9091:9091"
+    environment:
+      - TZ=Asia/Kolkata
+    volumes:
+      - /opt/homestack/authelia:/config
+    networks:
+      - homestack-net
+
+  prometheus:
+    image: prom/prometheus:latest@sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2   # pinned 2026-12-01
+    container_name: prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=4GB
+    ports:
+      - "9090:9090"
+    volumes:
+      - /opt/homestack/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - /opt/homestack/monitoring/prometheus/data:/prometheus
+    networks:
+      - homestack-net
+
+  grafana:
+    image: grafana/grafana:latest@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205   # pinned 2026-12-01
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "3002:3000"
+    environment:
+      - GF_SERVER_ROOT_URL=https://grafana.adi.arpa
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
+      - GF_AUTH_PROXY_ENABLED=true
+      - GF_AUTH_PROXY_HEADER_NAME=Remote-User
+      - GF_AUTH_PROXY_HEADER_PROPERTY=username
+      - GF_AUTH_PROXY_AUTO_SIGN_UP=true
+      - GF_AUTH_PROXY_WHITELIST=172.16.0.0/12
+      - GF_USERS_AUTO_ASSIGN_ORG_ROLE=Admin
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+    volumes:
+      - /opt/homestack/monitoring/grafana/data:/var/lib/grafana
+      - /opt/homestack/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - /opt/homestack/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    networks:
+      - homestack-net
+
+  node-exporter:
+    image: prom/node-exporter:latest@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0   # pinned 2026-12-01
+    container_name: node-exporter
+    restart: unless-stopped
+    pid: host
+    command:
+      - --path.rootfs=/host
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - homestack-net
+
+  telegraf:
+    image: telegraf:latest@sha256:90da3a5b81426230ed677f00823de0d55ce198ad7b5c2e099afc417ebc744642   # pinned 2026-12-01
+    container_name: telegraf
+    restart: unless-stopped
+    user: "telegraf:${DOCKER_GID}"
+    volumes:
+      - /opt/homestack/monitoring/telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    networks:
+      - homestack-net
+
+  stalwart:
+    # your own mail server: mailboxes, spam filter, IMAP/JMAP, sending. Reachable only on your home network and Tailscale.
+    image: stalwartlabs/stalwart:latest@sha256:5ebdf474b237161742fe4309396af4ae8797c938e8e6eb7e2d4837332c4f9851   # pinned 2026-12-01
+    container_name: stalwart
+    restart: unless-stopped
+    volumes:
+      - /opt/homestack/mail:/opt/stalwart
+    ports:
+      - "100.90.206.118:2525:25"
+      - "192.168.1.90:587:587"
+      - "100.90.206.118:587:587"
+      - "192.168.1.90:993:993"
+      - "100.90.206.118:993:993"
+      - "192.168.1.90:4190:4190"
+      - "192.168.1.90:8380:8080"
+    networks:
+      - homestack-net
+
+  snappymail:
+    image: djmaze/snappymail:latest@sha256:e2fa8e4f348905831f95826bf6c0711e15f85aec2bab3e96ffca0dd45b2e8aed   # pinned 2026-12-01
+    container_name: snappymail
+    restart: unless-stopped
+    volumes:
+      - /opt/homestack/snappymail:/var/lib/snappymail
+    ports:
+      - "192.168.1.90:8381:8888"
+    networks:
+      - homestack-net
+
 networks:
   homestack-net: {}
+  yt6:
+    external: true
 
 volumes:
   model-cache:

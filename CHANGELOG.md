@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01
+- DNS moved to AdGuard Home + Unbound; Tailscale subnet router and exit node on the DNS container
+- Caddy reverse proxy with internal TLS and *.adi.arpa names; Authelia SSO
+- Security hardening: container audit, staged host firewalls with auto-rollback, identity-based access,
+  intrusion alerts (jt-guard) with a canary file, restic encrypted backups, images pinned by digest
+- New: Forgejo, Matrix + WhatsApp bridge, Syncthing, Radicale, Stalwart (in progress), JellsTrip Connect hub, Drop
+- Added infra/ (Caddyfile, firewall, guard, backup, pin tool, Drop) and docs/security.md
+
 ## v1.0 — Initial Release
 
 ### Infrastructure
