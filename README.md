@@ -62,7 +62,7 @@ flowchart LR
 
 Everything here runs on JellsTrip. These are my own code, not off-the-shelf services.
 
-### 📺 adi@yt — YouTube and YouTube Music in one, on my own server
+### 📺 adi@yt — YouTube and YouTube Music in one, on my own server → [adi-yt](https://github.com/DevangChaturvedi-git/adi-yt)
 *"YouTube if Apple made it":* soft, frosted, Apple-style UI crossed with a terminal look
 (`adi@yt:~/videos$`, green `/adi/feed` paths).
 - **Web** (Mac browser), **native Android app** and **Android TV** — one account, so history, likes and
@@ -73,7 +73,7 @@ Everything here runs on JellsTrip. These are my own code, not off-the-shelf serv
 - **Play on…** any TV or my Mac through JellsTrip Connect; the phone becomes the remote.
 - Friends can register from the app, but only get in after I approve them.
 
-### 📡 adi@tv — the TV side
+### 📡 adi@tv — the TV side → [adi-yt/tv](https://github.com/DevangChaturvedi-git/adi-yt/tree/main/tv)
 - A **native Android TV app** that installs on any TV in the house without Tailscale.
 - The **hall TV home screen**: a cinematic, 60 fps launcher (apps first, then live TV and music), dark only,
   with a button that stops apps running in the background.
